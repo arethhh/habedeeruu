@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Selamat Ulang Tahun</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,400&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Reset & font utama */
+        body {
+            font-family: 'JetBrains Mono', 'Courier New', monospace;
+            background-color: #0a0a0c;
+            color: #f0f0f5;
+            min-height: 100vh;
+            margin: 0;
+            overflow-x: hidden;
+            transition: background-color 0.5s ease;
+        }
+
+        body.bouquet-mode {
+            background-color: #0a0a0c;
+        }
+
+        .font-serif-title {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .font-mono-ui {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* transisi antar tampilan */
+        .view-panel {
+            transition: opacity 0.45s ease, transform 0.45s ease;
+        }
+
+        .view-hidden {
+            opacity: 0;
+            pointer-events: none;
+            position: absolute;
+            inset: 0;
+            transform: scale(0.98);
+            visibility: hidden;
+        }
+
+        /* Ruang perspektif 3D untuk amplop */
+        .envelope-stage {
+            perspective: 1000px;
+            padding-top: 115px;
+        }
+
+        /* Ukuran amplop responsif */
+        .envelope-wrapper {
+            position: relative;
+            width: 305px;
+            max-width: 88vw;
+            height: 205px;
+            cursor: pointer;
+            transition: transform 0.35s ease;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        @media (min-width: 640px) {
+            .envelope-wrapper {
+                width: 356px;
+                height: 232px;
+            }
+            .envelope-stage {
+                padding-top: 130px;
+            }
+        }
+
+        .envelope-wrapper:not(.open):hover {
+            transform: translateY(-4px);
+        }
+
+        /* Bagian belakang amplop (tema gelap ASCII) */
+        .envelope-back {
+            position: absolute;
+            inset: 0;
+            background-color: #121216;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            box-shadow: 0 20px 45px -15px rgba(0, 0, 0, 0.85), 0 0 24px -10px rgba(255, 77, 148, 0.22);
+            z-index: 1;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .envelope-wrapper:not(.open):hover .envelope-back {
+            border-color: rgba(255, 133, 179, 0.45);
+            box-shadow: 0 22px 50px -15px rgba(0, 0, 0, 0.9), 0 0 30px -8px rgba(255, 77, 148, 0.35);
+        }
+
+        /* Kartu gelap minimalis di dalam amplop */
+        .letter {
+            position: absolute;
+            left: 5%;
+            width: 90%;
+            bottom: 8px;
+            height: 92%;
+            background-color: #111115;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            border-radius: 8px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+            z-index: 2;
+            padding: 16px 18px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            transform: translateY(0);
+            transition: transform 0.7s cubic-bezier(0.34, 1.25, 0.64, 1), box-shadow 0.5s ease, border-color 0.4s ease, z-index 0s linear 0.25s;
+        }
+
+        /* Saat terbuka, kartu meluncur naik */
+        .envelope-wrapper.open .letter {
+            transform: translateY(-122px);
+            z-index: 6;
+            border-color: rgba(255, 102, 163, 0.45);
+            box-shadow: 0 18px 40px -10px rgba(0, 0, 0, 0.85), 0 0 28px -12px rgba(255, 77, 148, 0.35);
+            transition: transform 0.7s cubic-bezier(0.34, 1.25, 0.64, 1) 0.25s, box-shadow 0.5s ease 0.25s, border-color 0.4s ease 0.25s, z-index 0s linear 0.25s;
+        }
+
+        @media (min-width: 640px) {
+            .envelope-wrapper.open .letter {
+                transform: translateY(-136px);
+            }
+        }
+
+        /* Saku depan amplop (kiri & kanan) */
+        .envelope-front {
+            position: absolute;
+            inset: 0;
+            z-index: 3;
+            border-radius: 10px;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .envelope-front::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-color: #16161b;
+            clip-path: polygon(0 0, 50% 54%, 0 100%);
+        }
+
+        .envelope-front::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-color: #141419;
+            clip-path: polygon(100% 0, 50% 54%, 100% 100%);
+        }
+
+        /* Lipatan bawah amplop */
+        .envelope-bottom {
+            position: absolute;
+            inset: 0;
+            z-index: 4;
+            border-radius: 10px;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .envelope-bottom::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-color: #1a1a21;
+            clip-path: polygon(0 100%, 50% 48%, 100% 100%);
+        }
+
+        /* Tutup atas amplop (flap) */
+        .envelope-flap {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 56%;
+            z-index: 5;
+            transform-origin: top center;
+            transform: rotateX(0deg);
+            transition: transform 0.55s cubic-bezier(0.4, 0, 0.2, 1) 0.2s, z-index 0s linear 0.45s;
+            pointer-events: none;
+        }
+
+        .envelope-flap-inner {
+            width: 100%;
+            height: 100%;
+            background-color: #18181f;
+            border-top: 1px solid rgba(255, 255, 255, 0.22);
+            clip-path: polygon(0 0, 100% 0, 50% 100%);
+            border-radius: 10px 10px 0 0;
+        }
+
+        .envelope-wrapper.open .envelope-flap {
+            transform: rotateX(180deg);
+            z-index: 0;
+            transition: transform 0.55s cubic-bezier(0.4, 0, 0.2, 1), z-index 0s linear 0.25s;
+        }
+
+        /* Ornamen sudut ASCII tipis pada amplop */
+        .ascii-corner {
+            position: absolute;
+            font-size: 10px;
+            line-height: 1;
+            color: rgba(168, 184, 200, 0.5);
+            pointer-events: none;
+            z-index: 6;
+            letter-spacing: 0.04em;
+        }
+
+        /* Segel hati ASCII neon-pink */
+        .wax-seal {
+            position: absolute;
+            top: 52%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(1);
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background-color: #140c11;
+            border: 1px solid rgba(255, 77, 148, 0.75);
+            color: #ff4d94;
+            box-shadow: 0 0 18px rgba(255, 77, 148, 0.35), inset 0 0 10px rgba(255, 77, 148, 0.18);
+            z-index: 7;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            transition: transform 0.3s ease, opacity 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .envelope-wrapper:not(.open):hover .wax-seal {
+            transform: translate(-50%, -50%) scale(1.08);
+            box-shadow: 0 0 24px rgba(255, 77, 148, 0.55), inset 0 0 12px rgba(255, 77, 148, 0.25);
+        }
+
+        .envelope-wrapper.open .wax-seal {
+            opacity: 0;
+            transform: translate(-50%, -50%) scale(0.5);
+            pointer-events: none;
+        }
+
+        /* Tombol lihat buket bunga di dalam surat */
+        .open-bouquet-btn {
+            opacity: 0;
+            transform: translateY(6px);
+            pointer-events: none;
+            transition: opacity 0.35s ease 0.45s, transform 0.35s ease 0.45s, background-color 0.2s ease, border-color 0.2s ease;
+        }
+
+        .envelope-wrapper.open .open-bouquet-btn {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: auto;
+        }
+
+        /* Canvas 3D ASCII */
+        #asciiCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+            touch-action: none;
+        }
+
+        #asciiCanvas:active {
+            cursor: grabbing;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center text-[#f0f0f5]">
+
+    <!-- TAMPILAN 1: AMPLOP SURAT TEMA GELAP ASCII -->
+    <section id="envelopeView" class="view-panel w-full min-h-screen flex flex-col items-center justify-center px-4">
+        <div class="envelope-stage">
+            <div id="envelope" class="envelope-wrapper" role="button" tabindex="0" aria-label="Buka atau tutup amplop ulang tahun">
+                <div class="envelope-back"></div>
+
+                <!-- Detail sudut ASCII halus -->
+                <span class="ascii-corner top-2 left-2.5" aria-hidden="true">+--</span>
+                <span class="ascii-corner top-2 right-2.5" aria-hidden="true">--+</span>
+                <span class="ascii-corner bottom-2 left-2.5" aria-hidden="true">*</span>
+                <span class="ascii-corner bottom-2 right-2.5" aria-hidden="true">*</span>
+
+                <!-- Kartu Ucapan Gelap ASCII -->
+                <article class="letter">
+                    <span class="text-[10px] tracking-[0.2em] text-[#a8b8c8]/70 mb-1.5" aria-hidden="true">
+                        2112
+                    </span>
+                    <h1 class="text-base sm:text-lg text-[#ff66a3] font-semibold tracking-tight mb-1.5">
+                        HaBeDe Ruu
+                    </h1>
+                    <p class="text-[11px] sm:text-xs text-[#f0f0f5]/85 leading-relaxed font-normal mb-3.5 max-w-[240px]">
+                        Semoga panjang umur, sehat selalu, dan semoga adiknya ga rewel lagi ya...
+                    </p>
+                    <button
+                        id="btnToBouquet"
+                        type="button"
+                        class="open-bouquet-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-white/20 bg-white/[0.04] hover:bg-white/[0.09] hover:border-[#ff85b3]/60 active:scale-95 text-[#ff85b3] text-xs font-medium tracking-tight transition-all"
+                    >
+                        <span>Next</span>
+                        <span aria-hidden="true">→</span>
+                    </button>
+                </article>
+
+                <div class="envelope-front"></div>
+                <div class="envelope-bottom"></div>
+
+                <!-- Tutup Atas -->
+                <div class="envelope-flap">
+                    <div class="envelope-flap-inner"></div>
+                </div>
+
+                <!-- Segel Hati ASCII Pink -->
+                <div class="wax-seal" aria-hidden="true">
+                    <span>♥</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Petunjuk Kecil -->
+        <p id="hint" class="mt-6 text-xs tracking-wide text-[#a8b8c8]/70 transition-opacity duration-300">
+            [ klik amplop untuk membuka ]
+        </p>
+    </section>
+
+    <!-- TAMPILAN 2: 3D ASCII ART BUKET BUNGA -->
+    <section id="bouquetView" class="view-panel view-hidden w-full min-h-screen flex items-center justify-center p-0 sm:p-5">
+        <div class="relative w-full h-screen sm:h-[88vh] sm:max-w-md md:max-w-2xl bg-[#0a0a0c] sm:rounded-[32px] border-0 sm:border border-white/15 shadow-2xl overflow-hidden flex flex-col">
+            
+            <!-- Header Atas -->
+            <header class="relative z-10 flex items-center justify-between px-4 pt-5 pb-3 sm:px-6 sm:pt-6">
+                <!-- Kiri: Tombol Kembali ke Surat -->
+                <button
+                    id="btnBack"
+                    type="button"
+                    class="font-mono-ui inline-flex items-center gap-2 px-4 py-2 rounded-full border border-white/20 bg-white/[0.03] hover:bg-white/[0.08] hover:border-[#ff85b3]/50 text-[#ff85b3] text-xs sm:text-sm tracking-tight transition-colors active:scale-95"
+                >
+                    <span aria-hidden="true">←</span>
+                    <span>Kembali ke Surat</span>
+                </button>
+
+                <!-- Kanan: Auto-Spin & Reset -->
+                <div class="flex items-center gap-2">
+                    <button
+                        id="btnAutoSpin"
+                        type="button"
+                        class="font-mono-ui px-3.5 py-2 rounded-full border border-white/15 bg-white/[0.03] hover:bg-white/[0.08] text-zinc-300 text-xs sm:text-sm tracking-tight transition-colors active:scale-95"
+                    >
+                        Auto-Spin: OFF
+                    </button>
+                    <button
+                        id="btnReset"
+                        type="button"
+                        aria-label="Reset sudut pandang buket bunga"
+                        title="Reset putaran"
+                        class="w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-white/15 bg-white/[0.03] hover:bg-white/[0.08] text-zinc-200 flex items-center justify-center transition-colors active:scale-95"
+                    >
+                        <svg class="w-4 h-4 sm:w-[18px] sm:h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+                            <path d="M3 3v5h5"/>
+                        </svg>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Area Canvas 3D ASCII -->
+            <div id="canvasContainer" class="relative flex-1 w-full overflow-hidden">
+                <canvas id="asciiCanvas"></canvas>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        // ===========================
+        // 1. NAVIGASI & AMPLOP SURAT
+        // ===========================
+        const envelopeView = document.getElementById('envelopeView');
+        const bouquetView = document.getElementById('bouquetView');
+        const envelope = document.getElementById('envelope');
+        const hint = document.getElementById('hint');
+        const btnToBouquet = document.getElementById('btnToBouquet');
+        const btnBack = document.getElementById('btnBack');
+        const btnAutoSpin = document.getElementById('btnAutoSpin');
+        const btnReset = document.getElementById('btnReset');
+
+        let isBouquetActive = false;
+
+        function toggleEnvelope() {
+            const isOpen = envelope.classList.toggle('open');
+            hint.textContent = isOpen ? '[ klik lagi untuk menutup ]' : '[ klik amplop untuk membuka ]';
+        }
+
+        envelope.addEventListener('click', (e) => {
+            // Jangan tutup amplop saat tombol "Lihat Buket Bunga" diklik
+            if (e.target.closest('#btnToBouquet')) return;
+            toggleEnvelope();
+        });
+
+        envelope.addEventListener('keydown', (e) => {
+            if (e.target.closest('#btnToBouquet')) return;
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                toggleEnvelope();
+            }
+        });
+
+        function showBouquetView() {
+            isBouquetActive = true;
+            document.body.classList.add('bouquet-mode');
+            envelopeView.classList.add('view-hidden');
+            bouquetView.classList.remove('view-hidden');
+            resizeCanvas();
+            renderScene();
+        }
+
+        function showEnvelopeView() {
+            isBouquetActive = false;
+            document.body.classList.remove('bouquet-mode');
+            bouquetView.classList.add('view-hidden');
+            envelopeView.classList.remove('view-hidden');
+        }
+
+        btnToBouquet.addEventListener('click', (e) => {
+            e.stopPropagation();
+            showBouquetView();
+        });
+
+        btnBack.addEventListener('click', showEnvelopeView);
+
+        // ===========================
+        // 2. ENGINE 3D ASCII BUKET BUNGA
+        // ===========================
+        const canvas = document.getElementById('asciiCanvas');
+        const canvasContainer = document.getElementById('canvasContainer');
+        const ctx = canvas.getContext('2d');
+
+        // Keadaan rotasi 3D
+        const initialRotation = { rotX: 0.12, rotY: 0 };
+        let rotX = initialRotation.rotX;
+        let rotY = initialRotation.rotY;
+        let autoSpin = false;
+
+        // Interaksi drag / touch
+        let isDragging = false;
+        let lastX = 0;
+        let lastY = 0;
+
+        // Kumpulan titik 3D untuk seluruh buket
+        const points = [];
+
+        function addPoint(x, y, z, char, rgb, size = 13) {
+            points.push({ x, y, z, char, rgb, size });
+        }
+
+        // Bangun geometri 3D mawar pink & magenta, kertas putih kebiruan, dan tangkai menyilang
+        function buildBouquetGeometry() {
+            points.length = 0;
+
+            const roseCharsInner = ['@', '#', '%', '*', '$'];
+            const roseCharsOuter = ['#', '*', '&', '+', '=', '@'];
+            const wrapChars = ['$', '@', '#', '*', '&', '%'];
+            const stemChars = ['|', '/', '\\', '+', '=', '-', ':', '.'];
+
+            // 1. Kelopak Mawar Utama (Lapisan berlapis dari tengah hingga mekar luar)
+            const layerCount = 9;
+            for (let l = 0; l < layerCount; l++) {
+                const t = l / (layerCount - 1); // 0 = inti tengah, 1 = kelopak paling luar
+                const baseRadius = 18 + t * 88;
+                const petalCount = 5 + Math.floor(t * 7);
+                const samples = 55 + Math.floor(t * 90);
+                const curl = 0.25 + t * 0.55;
+
+                // Gradasi warna: inti gelap/magenta dalam -> pink cerah -> pink lembut di tepi
+                let r, g, b;
+                if (t < 0.22) {
+                    r = 255; g = 115 + Math.floor(t * 180); b = 170 + Math.floor(t * 120);
+                } else if (t < 0.65) {
+                    r = 255; g = 68 + Math.floor((t - 0.22) * 85); b = 148 + Math.floor((t - 0.22) * 40);
+                } else {
+                    r = 235; g = 64 + Math.floor((t - 0.65) * 90); b = 128 + Math.floor((t - 0.65) * 40);
+                }
+
+                for (let i = 0; i < samples; i++) {
+                    const angle = (i / samples) * Math.PI * 2 + l * 0.45;
+                    const wave = Math.sin(angle * petalCount + l * 1.1) * (5 + t * 14);
+                    const rad = baseRadius + wave;
+
+                    // Buat kedalaman melengkung seperti kelopak mawar asli
+                    const x = Math.cos(angle) * rad;
+                    const z = Math.sin(angle) * rad * 0.88;
+                    const yBase = -65 - (1 - t) * 24 + Math.pow(t, 1.7) * 52;
+                    const y = yBase + Math.cos(angle * petalCount) * (6 + curl * 10);
+
+                    const charSet = t < 0.45 ? roseCharsInner : roseCharsOuter;
+                    const char = charSet[(i + l) % charSet.length];
+                    const jitter = (Math.random() - 0.5) * 6;
+                    addPoint(x, y + jitter, z, char, [r, g, b], 12 + (i % 3));
+                }
+            }
+
+            // 2. Pucuk/Inti Mawar Bagian Dalam (gelap & kontras seperti screenshot)
+            for (let i = 0; i < 65; i++) {
+                const a = Math.random() * Math.PI * 2;
+                const rad = Math.random() * 24;
+                const x = Math.cos(a) * rad;
+                const z = Math.sin(a) * rad;
+                const y = -82 + rad * 0.35 + (Math.random() - 0.5) * 8;
+                addPoint(x, y, z, i % 2 === 0 ? '#' : '-', [245, 130, 175], 11);
+            }
+
+            // 3. Kuncup / Kelopak Samping Pink Terang (melebar ke kiri & kanan)
+            const sideOffsets = [
+                { cx: -78, cy: -38, cz: 10, rx: 32, ry: 22 },
+                { cx: 78, cy: -38, cz: -6, rx: 32, ry: 22 },
+                { cx: -48, cy: -56, cz: -28, rx: 28, ry: 18 },
+                { cx: 48, cy: -54, cz: 28, rx: 28, ry: 18 }
+            ];
+            sideOffsets.forEach((s, idx) => {
+                for (let i = 0; i < 42; i++) {
+                    const a = (i / 42) * Math.PI * 2;
+                    const rScale = 0.55 + Math.random() * 0.55;
+                    const x = s.cx + Math.cos(a) * s.rx * rScale;
+                    const y = s.cy + Math.sin(a) * s.ry * 0.7;
+                    const z = s.cz + Math.sin(a) * s.rx * 0.55 * rScale;
+                    const char = roseCharsOuter[(i + idx) % roseCharsOuter.length];
+                    addPoint(x, y, z, char, [238, 86, 138], 11.5);
+                }
+            });
+
+            // 4. Kertas / Aksen Putih Kebiruan di sekeliling bawah kelopak
+            const collarRings = 4;
+            for (let ring = 0; ring < collarRings; ring++) {
+                const rt = ring / (collarRings - 1);
+                const radius = 58 + rt * 56;
+                const count = 42 + ring * 16;
+                for (let i = 0; i < count; i++) {
+                    const angle = (i / count) * Math.PI * 2;
+                    // Buat bentuk lipatan kerah kertas bergelombang
+                    const pleat = Math.sin(angle * 8) * (7 + rt * 6);
+                    const x = Math.cos(angle) * (radius + pleat);
+                    const z = Math.sin(angle) * (radius + pleat) * 0.85;
+                    const y = -28 + rt * 26 + Math.abs(Math.sin(angle * 4)) * 8;
+                    const char = (ring === 0 && i % 2 === 0) ? '*' : wrapChars[(i + ring) % wrapChars.length];
+                    const shade = 185 + Math.floor(Math.random() * 45);
+                    addPoint(x, y, z, char, [shade - 15, shade + 2, shade + 22], 12);
+                }
+            }
+
+            // 5. Aksen Kertas / Pita Terjuntai di bawah bunga
+            for (let i = 0; i < 110; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const rad = 18 + Math.random() * 64;
+                const x = Math.cos(angle) * rad;
+                const z = Math.sin(angle) * rad * 0.8;
+                const y = -8 + Math.random() * 38;
+                const char = wrapChars[i % wrapChars.length];
+                addPoint(x, y, z, char, [208, 218, 232], 12.5);
+            }
+
+            // 6. Tangkai Buket yang Menyilang & Terikat di Tengah
+            const stemConfigs = [
+                { topX: -48, topZ: -12, botX: 28, botZ: 10 },
+                { topX: 48, topZ: 10, botX: -28, botZ: -12 },
+                { topX: -26, topZ: 22, botX: 18, botZ: -18 },
+                { topX: 26, topZ: -20, botX: -18, botZ: 18 },
+                { topX: -10, topZ: -24, botX: 8, botZ: 20 },
+                { topX: 12, topZ: 18, botX: -10, botZ: -16 },
+                { topX: 0, topZ: 0, botX: 2, botZ: 4 }
+            ];
+
+            stemConfigs.forEach((st, idx) => {
+                const steps = 28;
+                for (let s = 0; s <= steps; s++) {
+                    const p = s / steps;
+                    // Buat tangkai menyempit rapat di titik ikatan (p ~ 0.55) lalu melebar lagi di bawah
+                    const pinch = 1 - Math.exp(-Math.pow((p - 0.55) * 3.1, 2)) * 0.85;
+                    const x = (st.topX * (1 - p) + st.botX * p) * pinch;
+                    const z = (st.topZ * (1 - p) + st.botZ * p) * pinch;
+                    const y = 12 + p * 126;
+
+                    const char = stemChars[(s + idx) % stemChars.length];
+                    const tone = 115 + Math.floor((1 - p) * 65);
+                    addPoint(x, y, z, char, [tone - 12, tone, tone + 18], 11);
+                }
+            });
+
+            // 7. Ikatan Pita Kecil di tengah persilangan tangkai
+            for (let i = 0; i < 36; i++) {
+                const a = (i / 36) * Math.PI * 2;
+                const x = Math.cos(a) * 14;
+                const z = Math.sin(a) * 14;
+                const y = 78 + (Math.random() - 0.5) * 10;
+                addPoint(x, y, z, i % 2 === 0 ? '#' : '=', [195, 210, 228], 11.5);
+            }
+        }
+
+        function resizeCanvas() {
+            const rect = canvasContainer.getBoundingClientRect();
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+            canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function renderScene() {
+            const width = canvasContainer.clientWidth;
+            const height = canvasContainer.clientHeight;
+            if (width <= 0 || height <= 0) return;
+
+            ctx.clearRect(0, 0, width, height);
+
+            const cosY = Math.cos(rotY);
+            const sinY = Math.sin(rotY);
+            const cosX = Math.cos(rotX);
+            const sinX = Math.sin(rotX);
+
+            const focalLength = Math.min(width, height) * 0.95;
+            const cameraZ = 370;
+            const centerX = width / 2;
+            const centerY = height * 0.62;
+            const scaleFactor = Math.min(width / 360, height / 460) * 1.15;
+
+            // Proyeksi 3D sejati dengan z-sorting
+            const projected = [];
+            for (let i = 0; i < points.length; i++) {
+                const pt = points[i];
+
+                // Rotasi sumbu Y
+                const x1 = pt.x * cosY + pt.z * sinY;
+                const z1 = -pt.x * sinY + pt.z * cosY;
+
+                // Rotasi sumbu X
+                const y2 = pt.y * cosX - z1 * sinX;
+                const z2 = pt.y * sinX + z1 * cosX;
+
+                const zDepth = z2 + cameraZ;
+                if (zDepth < 40) continue;
+
+                const perspective = focalLength / zDepth;
+                const sx = centerX + x1 * scaleFactor * perspective;
+                const sy = centerY + y2 * scaleFactor * perspective;
+
+                projected.push({
+                    sx,
+                    sy,
+                    z: zDepth,
+                    perspective,
+                    char: pt.char,
+                    rgb: pt.rgb,
+                    size: pt.size
+                });
+            }
+
+            // Urutkan dari belakang ke depan (z terbesar digambar lebih dulu)
+            projected.sort((a, b) => b.z - a.z);
+
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            for (let i = 0; i < projected.length; i++) {
+                const p = projected[i];
+                // Karakter di depan lebih terang & tajam, di belakang lebih redup
+                const depthNorm = Math.max(0, Math.min(1, (480 - p.z) / 220));
+                const alpha = 0.25 + depthNorm * 0.75;
+                const brightness = 0.55 + depthNorm * 0.55;
+
+                const r = Math.min(255, Math.floor(p.rgb[0] * brightness));
+                const g = Math.min(255, Math.floor(p.rgb[1] * brightness));
+                const b = Math.min(255, Math.floor(p.rgb[2] * brightness));
+
+                const fontSize = Math.max(8, p.size * p.perspective * (0.7 + scaleFactor * 0.25));
+                ctx.font = `600 ${fontSize.toFixed(1)}px "JetBrains Mono", monospace`;
+                ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`;
+                ctx.fillText(p.char, p.sx, p.sy);
+            }
+        }
+
+        function animate() {
+            if (isBouquetActive) {
+                if (autoSpin && !isDragging) {
+                    rotY += 0.014;
+                }
+                renderScene();
+            }
+            requestAnimationFrame(animate);
+        }
+
+        // Kontrol Drag Mouse
+        canvas.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            lastX = e.clientX;
+            lastY = e.clientY;
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!isDragging || !isBouquetActive) return;
+            const dx = e.clientX - lastX;
+            const dy = e.clientY - lastY;
+            rotY += dx * 0.012;
+            rotX = Math.max(-0.85, Math.min(0.95, rotX + dy * 0.01));
+            lastX = e.clientX;
+            lastY = e.clientY;
+        });
+
+        window.addEventListener('mouseup', () => {
+            isDragging = false;
+        });
+
+        // Kontrol Sentuh (Touch) untuk Mobile
+        canvas.addEventListener('touchstart', (e) => {
+            if (e.touches.length !== 1) return;
+            isDragging = true;
+            lastX = e.touches[0].clientX;
+            lastY = e.touches[0].clientY;
+        }, { passive: true });
+
+        canvas.addEventListener('touchmove', (e) => {
+            if (!isDragging || e.touches.length !== 1 || !isBouquetActive) return;
+            const dx = e.touches[0].clientX - lastX;
+            const dy = e.touches[0].clientY - lastY;
+            rotY += dx * 0.014;
+            rotX = Math.max(-0.85, Math.min(0.95, rotX + dy * 0.012));
+            lastX = e.touches[0].clientX;
+            lastY = e.touches[0].clientY;
+        }, { passive: true });
+
+        canvas.addEventListener('touchend', () => {
+            isDragging = false;
+        });
+
+        // Tombol Auto-Spin
+        btnAutoSpin.addEventListener('click', () => {
+            autoSpin = !autoSpin;
+            btnAutoSpin.textContent = autoSpin ? 'Auto-Spin: ON' : 'Auto-Spin: OFF';
+            btnAutoSpin.classList.toggle('text-white', autoSpin);
+            btnAutoSpin.classList.toggle('border-rose-400/50', autoSpin);
+            btnAutoSpin.classList.toggle('bg-rose-500/15', autoSpin);
+        });
+
+        // Tombol Reset Putaran
+        btnReset.addEventListener('click', () => {
+            rotX = initialRotation.rotX;
+            rotY = initialRotation.rotY;
+            renderScene();
+        });
+
+        window.addEventListener('resize', () => {
+            if (isBouquetActive) {
+                resizeCanvas();
+                renderScene();
+            }
+        });
+
+        // Inisialisasi saat halaman dimuat
+        window.onload = function () {
+            buildBouquetGeometry();
+            resizeCanvas();
+            animate();
+        };
+    </script>
+</body>
+</html>
